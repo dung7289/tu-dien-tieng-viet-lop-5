@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Từ Điển &amp; Ngữ Pháp Tiếng Việt Lớp 5</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+            <path d="M8 7h8" />
+            <path d="M8 11h6" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Từ Điển &amp; Ngữ Pháp Tiếng Việt Lớp 5</h1>
+          <p class="brand-subtitle">Giải thích từ ngữ dễ hiểu • Ví dụ sinh động • Trắc nghiệm luyện thi</p>
+        </div>
+      </div>
+
+      <nav class="main-nav" aria-label="Điều hướng chính" role="tablist">
+        <button type="button" class="nav-tab is-active" role="tab" aria-selected="true" data-tab="dictionary" id="tab-btn-dictionary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+          </svg>
+          <span>Từ điển</span>
+        </button>
+
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="grammar" id="tab-btn-grammar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+          </svg>
+          <span>Ngữ pháp</span>
+        </button>
+
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="quiz" id="tab-btn-quiz">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 11l3 3L22 4" />
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+          </svg>
+          <span>Trắc nghiệm</span>
+        </button>
+
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="notebook" id="tab-btn-notebook">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+          </svg>
+          <span>Sổ tay &amp; Tiến độ</span>
+          <span class="nav-badge" id="notebook-count-badge">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="container main-container">
+    <!-- TAB 1: TỪ ĐIỂN -->
+    <section id="panel-dictionary" class="tab-panel is-active" role="tabpanel" aria-labelledby="tab-btn-dictionary">
+      <div id="word-of-day-banner" class="clay-card wotd-banner" aria-live="polite"></div>
+
+      <div class="clay-card search-toolbar">
+        <div class="search-row">
+          <label for="dict-search-input" class="sr-only">Tìm kiếm từ ngữ, nghĩa, từ đồng nghĩa hoặc trái nghĩa</label>
+          <div class="search-input-wrap">
+            <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              id="dict-search-input"
+              type="search"
+              placeholder="Gõ từ cần tra (có dấu hoặc không dấu, ví dụ: nhan hau, rung vang, duong)..."
+              autocomplete="off"
+            />
+            <button type="button" id="dict-clear-search" class="btn-icon-clear is-hidden" aria-label="Xóa từ khóa tìm kiếm">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+          </div>
+          <div class="dict-stats-pill" id="dict-result-count" aria-live="polite">96 mục từ</div>
+        </div>
+
+        <div class="filters-stack">
+          <div class="filter-group">
+            <span class="filter-label">Chủ đề:</span>
+            <div id="category-pills" class="pill-scroll"></div>
+          </div>
+          <div class="filter-group">
+            <span class="filter-label">Từ loại:</span>
+            <div id="wordtype-pills" class="pill-scroll"></div>
+          </div>
+          <div class="filter-group">
+            <span class="filter-label">Chữ cái:</span>
+            <div id="alphabet-bar" class="alphabet-bar"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dict-layout" id="dict-layout">
+        <aside class="clay-card dict-list-pane" aria-label="Danh sách từ ngữ">
+          <div class="pane-header">
+            <h2 class="pane-title">Danh mục từ</h2>
+            <button type="button" id="reset-filters-btn" class="btn-text is-hidden">Xóa bộ lọc</button>
+          </div>
+          <div id="dict-word-list" class="dict-word-list" role="listbox" aria-label="Chọn từ để xem giải thích"></div>
+        </aside>
+
+        <article class="clay-card dict-detail-pane" id="dict-detail-pane" aria-live="polite">
+          <!-- Rendered dynamically by app.js -->
+        </article>
+      </div>
+    </section>
+
+    <!-- TAB 2: NGỮ PHÁP -->
+    <section id="panel-grammar" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-grammar" hidden>
+      <div class="grammar-layout">
+        <aside class="clay-card grammar-sidebar" aria-label="Chuyên đề ngữ pháp lớp 5">
+          <h2 class="pane-title">6 Chuyên đề Ngữ pháp Lớp 5</h2>
+          <p class="pane-subtitle">Chọn chuyên đề để ôn kiến thức trọng tâm và mẹo làm bài thi</p>
+          <div id="grammar-topic-list" class="grammar-topic-list"></div>
+        </aside>
+
+        <article class="clay-card grammar-detail-pane" id="grammar-detail-pane" aria-live="polite">
+          <!-- Rendered dynamically by app.js -->
+        </article>
+      </div>
+    </section>
+
+    <!-- TAB 3: TRẮC NGHIỆM -->
+    <section id="panel-quiz" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-quiz" hidden>
+      <div id="quiz-lobby" class="quiz-lobby">
+        <!-- Rendered dynamically by app.js -->
+      </div>
+      <div id="quiz-runner" class="quiz-runner is-hidden" aria-live="polite">
+        <!-- Rendered dynamically by app.js -->
+      </div>
+      <div id="quiz-results" class="quiz-results is-hidden" aria-live="polite">
+        <!-- Rendered dynamically by app.js -->
+      </div>
+    </section>
+
+    <!-- TAB 4: SỔ TAY & TIẾN ĐỘ -->
+    <section id="panel-notebook" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-notebook" hidden>
+      <div id="notebook-view" class="notebook-view">
+        <!-- Rendered dynamically by app.js -->
+      </div>
+    </section>
+  </main>
+
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <footer class="app-footer">
+    <div class="container footer-inner">
+      <p>Ứng dụng học Ngữ pháp &amp; Từ điển Tiếng Việt Lớp 5 • Dữ liệu lưu trực tiếp trên trình duyệt</p>
+    </div>
+  </footer>
+
+  <script src="data/dictionary.js"></script>
+  <script src="data/grammar.js"></script>
+  <script src="data/quizzes.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
