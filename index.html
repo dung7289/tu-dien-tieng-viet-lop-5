@@ -29,7 +29,18 @@
         </div>
       </div>
 
-      <nav class="main-nav" aria-label="Điều hướng chính" role="tablist">
+      <div class="header-actions">
+        <button type="button" class="header-star-pill" id="header-star-pill" title="Xem Bảng Vàng Điểm Thưởng Sao và Huy hiệu">
+          <span class="star-pill-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+          </span>
+          <span class="star-pill-count" id="header-star-count">0 sao</span>
+          <span class="star-pill-rank" id="header-rank-name">Mầm Non Chăm Chỉ</span>
+        </button>
+
+        <nav class="main-nav" aria-label="Điều hướng chính" role="tablist">
         <button type="button" class="nav-tab is-active" role="tab" aria-selected="true" data-tab="dictionary" id="tab-btn-dictionary">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
@@ -62,6 +73,7 @@
           <span class="nav-badge" id="notebook-count-badge">0</span>
         </button>
       </nav>
+      </div>
     </div>
   </header>
 

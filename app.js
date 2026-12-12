@@ -65,9 +65,45 @@
     progress: loadProgress()
   };
 
+  const DAILY_STAR_GOAL = 20;
+
+  const RANKS = [
+    { min: 0, title: "Mầm Non Chăm Chỉ" },
+    { min: 30, title: "Học Trò Ham Học" },
+    { min: 80, title: "Chiến Binh Ngữ Pháp" },
+    { min: 150, title: "Hiệp Sĩ Từ Vựng" },
+    { min: 250, title: "Trạng Nguyên Nhí" },
+    { min: 400, title: "Đại Sứ Tiếng Việt Lớp 5" }
+  ];
+
   // ================= HELPERS =================
+  function getTodayKey(dateObj) {
+    const d = dateObj || new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function getYesterdayKey() {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return getTodayKey(d);
+  }
+
   function loadProgress() {
-    const fallback = { bookmarks: [], viewedIds: [], history: [] };
+    const fallback = {
+      bookmarks: [],
+      viewedIds: [],
+      history: [],
+      stars: 0,
+      completedGrammarIds: [],
+      todayDate: "",
+      todayStars: 0,
+      streakDays: 0,
+      lastStudyDate: "",
+      dailyBonusDate: ""
+    };
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return fallback;
@@ -75,7 +111,14 @@
       return {
         bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : [],
         viewedIds: Array.isArray(parsed.viewedIds) ? parsed.viewedIds : [],
-        history: Array.isArray(parsed.history) ? parsed.history : []
+        history: Array.isArray(parsed.history) ? parsed.history : [],
+        stars: Number.isFinite(Number(parsed.stars)) ? Number(parsed.stars) : 0,
+        completedGrammarIds: Array.isArray(parsed.completedGrammarIds) ? parsed.completedGrammarIds : [],
+        todayDate: typeof parsed.todayDate === "string" ? parsed.todayDate : "",
+        todayStars: Number.isFinite(Number(parsed.todayStars)) ? Number(parsed.todayStars) : 0,
+        streakDays: Number.isFinite(Number(parsed.streakDays)) ? Number(parsed.streakDays) : 0,
+        lastStudyDate: typeof parsed.lastStudyDate === "string" ? parsed.lastStudyDate : "",
+        dailyBonusDate: typeof parsed.dailyBonusDate === "string" ? parsed.dailyBonusDate : ""
       };
     } catch {
       return fallback;
@@ -89,6 +132,141 @@
       // Ignore quota errors cleanly
     }
     updateNotebookBadge();
+    renderHeaderStars(false);
+  }
+
+  function getRankInfo(stars) {
+    let current = RANKS[0];
+    let next = null;
+    for (let i = 0; i < RANKS.length; i++) {
+      if (stars >= RANKS[i].min) {
+        current = RANKS[i];
+        next = RANKS[i + 1] || null;
+      }
+    }
+    const pctToNext = next
+      ? Math.min(100, Math.round(((stars - current.min) / (next.min - current.min)) * 100))
+      : 100;
+    return { current, next, pctToNext };
+  }
+
+  function getTodayStarsCount() {
+    return state.progress.todayDate === getTodayKey() ? state.progress.todayStars : 0;
+  }
+
+  function renderHeaderStars(animate) {
+    const countEl = document.getElementById("header-star-count");
+    const rankEl = document.getElementById("header-rank-name");
+    const pillEl = document.getElementById("header-star-pill");
+    const rankInfo = getRankInfo(state.progress.stars);
+
+    if (countEl) {
+      countEl.textContent = `${state.progress.stars} sao`;
+    }
+    if (rankEl) {
+      rankEl.textContent = rankInfo.current.title;
+    }
+    if (pillEl && animate) {
+      pillEl.classList.remove("is-popping");
+      void pillEl.offsetWidth;
+      pillEl.classList.add("is-popping");
+    }
+  }
+
+  function awardStars(amount, reason, options) {
+    const opts = options || {};
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return { baseAdded: 0, dailyBonusAdded: 0, totalAdded: 0 };
+    }
+
+    const today = getTodayKey();
+    const yesterday = getYesterdayKey();
+
+    if (state.progress.todayDate !== today) {
+      state.progress.todayDate = today;
+      state.progress.todayStars = 0;
+    }
+
+    if (state.progress.lastStudyDate !== today) {
+      if (state.progress.lastStudyDate === yesterday) {
+        state.progress.streakDays = Math.max(1, state.progress.streakDays + 1);
+      } else {
+        state.progress.streakDays = 1;
+      }
+      state.progress.lastStudyDate = today;
+    }
+
+    let dailyBonusAdded = 0;
+    if (state.progress.dailyBonusDate !== today) {
+      state.progress.dailyBonusDate = today;
+      dailyBonusAdded = 5;
+    }
+
+    const totalAdded = amount + dailyBonusAdded;
+    state.progress.stars += totalAdded;
+    state.progress.todayStars += totalAdded;
+
+    saveProgress();
+    renderHeaderStars(true);
+
+    if (!opts.silentToast) {
+      if (dailyBonusAdded > 0) {
+        showToast(`+${amount} sao (${reason}) & +${dailyBonusAdded} sao chuyên cần hôm nay!`);
+      } else {
+        showToast(`+${amount} sao thưởng: ${reason}`);
+      }
+    }
+
+    return { baseAdded: amount, dailyBonusAdded, totalAdded };
+  }
+
+  function getBadgesStatus() {
+    const p = state.progress;
+    const hasPerfect10 = p.history.some((h) => Number(h.score10) === 10);
+    return [
+      {
+        id: "explorer",
+        title: "Người Khám Phá",
+        desc: "Xem ít nhất 10 mục từ trong Từ điển.",
+        unlocked: p.viewedIds.length >= 10,
+        icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>'
+      },
+      {
+        id: "collector",
+        title: "Nhà Sưu Tầm",
+        desc: "Lưu ít nhất 5 từ vào Sổ tay học tập.",
+        unlocked: p.bookmarks.length >= 5,
+        icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>'
+      },
+      {
+        id: "grammar-pro",
+        title: "Chuyên Gia Ngữ Pháp",
+        desc: "Hoàn thành ít nhất 3 chuyên đề Ngữ pháp.",
+        unlocked: p.completedGrammarIds.length >= 3,
+        icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>'
+      },
+      {
+        id: "star-50",
+        title: "Sao Chăm Chỉ",
+        desc: "Tích lũy được từ 50 sao thưởng trở lên.",
+        unlocked: p.stars >= 50,
+        icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'
+      },
+      {
+        id: "perfect-10",
+        title: "Điểm 10 Tròn Trĩnh",
+        desc: "Đạt 10/10 điểm trong một bài trắc nghiệm.",
+        unlocked: hasPerfect10,
+        icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>'
+      },
+      {
+        id: "persistent",
+        title: "Học Trò Bền Bỉ",
+        desc: "Làm xong 5 bài trắc nghiệm hoặc học 3 ngày liên tiếp.",
+        unlocked: p.history.length >= 5 || p.streakDays >= 3,
+        icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>'
+      }
+    ];
   }
 
   function stripVietnamese(str) {
@@ -173,11 +351,15 @@
     return DICTIONARY[daySeed % DICTIONARY.length];
   }
 
-  function recordWordView(id) {
+  function recordWordView(id, award) {
     if (!id) return;
     if (!state.progress.viewedIds.includes(id)) {
       state.progress.viewedIds.push(id);
-      saveProgress();
+      if (award) {
+        awardStars(1, "khám phá từ mới", { silentToast: false });
+      } else {
+        saveProgress();
+      }
     }
   }
 
@@ -406,7 +588,7 @@
       btn.addEventListener("click", () => {
         state.selectedWordId = btn.dataset.wordId;
         state.mobileDetailOpen = true;
-        recordWordView(state.selectedWordId);
+        recordWordView(state.selectedWordId, true);
         renderDictionaryList(filtered);
         renderDictionaryDetail();
         syncMobileDetailLayout();
@@ -428,7 +610,7 @@
       return;
     }
 
-    recordWordView(entry.id);
+    recordWordView(entry.id, false);
     const isBookmarked = state.progress.bookmarks.includes(entry.id);
 
     const extraMeaningsHtml =
@@ -671,6 +853,7 @@
 
     state.selectedWordId = wordId;
     state.mobileDetailOpen = true;
+    recordWordView(wordId, true);
     switchTab("dictionary");
     renderDictionaryAll();
     syncMobileDetailLayout();
@@ -728,6 +911,8 @@
     const current = GRAMMAR.find((g) => g.id === state.selectedGrammarId) || GRAMMAR[0];
     if (!current) return;
 
+    const isCompleted = state.progress.completedGrammarIds.includes(current.id);
+
     detailEl.innerHTML = `
       <div class="detail-header">
         <div>
@@ -766,6 +951,23 @@
       <div class="grammar-tip-box">
         <strong>Mẹo làm bài thi Lớp 5:</strong> ${escapeHtml(current.tip)}
       </div>
+
+      <div class="grammar-complete-bar">
+        <div>
+          <strong>${isCompleted ? "Em đã hoàn thành chuyên đề này!" : "Học xong lý thuyết chuyên đề này?"}</strong>
+          <div style="font-size: 0.88rem; color: var(--color-muted-foreground);">
+            ${isCompleted ? "Đã nhận 5 sao thưởng và lưu vào tiến độ học tập." : "Đánh dấu hoàn thành để nhận ngay 5 sao thưởng khích lệ."}
+          </div>
+        </div>
+        <button
+          type="button"
+          class="btn ${isCompleted ? "btn-completed-grammar" : "btn-secondary"}"
+          id="complete-grammar-btn"
+          ${isCompleted ? "disabled" : ""}
+        >
+          ${isCompleted ? "Đã hoàn thành chuyên đề ✓" : "Em đã hiểu chuyên đề này (+5 sao)"}
+        </button>
+      </div>
     `;
 
     const quizBtn = document.getElementById("grammar-to-quiz-btn");
@@ -773,6 +975,17 @@
       quizBtn.addEventListener("click", () => {
         switchTab("quiz");
         startTopicQuiz(current.quizTopic);
+      });
+    }
+
+    const completeBtn = document.getElementById("complete-grammar-btn");
+    if (completeBtn && !isCompleted) {
+      completeBtn.addEventListener("click", () => {
+        if (!state.progress.completedGrammarIds.includes(current.id)) {
+          state.progress.completedGrammarIds.push(current.id);
+          awardStars(5, `hoàn thành ${current.title}`);
+          renderGrammar();
+        }
       });
     }
   }
@@ -1222,12 +1435,28 @@
     });
 
     const score10 = Number(((correctCount / qz.questions.length) * 10).toFixed(1));
+    const correctStars = correctCount * 2;
+    const bonusStars = score10 === 10 ? 10 : score10 >= 8 ? 5 : 0;
+    const baseStars = correctStars + bonusStars;
+    const reward =
+      baseStars > 0
+        ? awardStars(baseStars, "hoàn thành bài trắc nghiệm", { silentToast: true })
+        : { baseAdded: 0, dailyBonusAdded: 0, totalAdded: 0 };
+
+    qz.rewardSummary = {
+      correctStars,
+      bonusStars,
+      dailyBonus: reward.dailyBonusAdded,
+      totalAdded: reward.totalAdded
+    };
+
     state.progress.history.unshift({
       id: `hist-${Date.now()}`,
       title: qz.title,
       correct: correctCount,
       total: qz.questions.length,
       score10,
+      starsEarned: reward.totalAdded,
       elapsedSec: qz.elapsedSec,
       date: new Date().toLocaleString("vi-VN")
     });
@@ -1252,24 +1481,45 @@
       }
     });
 
-    const score10 = ((correctCount / total) * 10).toFixed(1);
+    const score10Num = Number(((correctCount / total) * 10).toFixed(1));
+    const score10 = score10Num.toFixed(1);
     const pct = Math.round((correctCount / total) * 100);
     const letters = ["A", "B", "C", "D"];
+    const starTier = score10Num >= 8 ? 3 : score10Num >= 5 ? 2 : 1;
+    const rw = qz.rewardSummary || { correctStars: 0, bonusStars: 0, dailyBonus: 0, totalAdded: 0 };
 
     let praise = "Cố gắng thêm nhé! Xem lại giải thích bên dưới để nhớ bài thật lâu.";
     if (pct >= 90) praise = "Xuất sắc! Bạn nắm rất chắc kiến thức Tiếng Việt lớp 5!";
     else if (pct >= 70) praise = "Làm tốt lắm! Chỉ còn vài điểm nhỏ nữa là hoàn hảo rồi.";
     else if (pct >= 50) praise = "Khá tốt! Hãy ôn lại những câu chưa đúng để nâng điểm nhé.";
 
+    const starsRowHtml = [1, 2, 3]
+      .map(
+        (n) => `
+        <svg class="quiz-star-icon ${n <= starTier ? "is-lit" : ""}" width="36" height="36" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+        </svg>
+      `
+      )
+      .join("");
+
     container.innerHTML = `
       <div class="clay-card quiz-results-card">
         <div class="score-hero">
           <span class="badge badge-category">${escapeHtml(qz.title)}</span>
+          <div class="quiz-stars-row" aria-label="Đạt ${starTier} trên 3 sao đánh giá">${starsRowHtml}</div>
           <div class="score-number">${score10} / 10 điểm</div>
           <p style="margin: 6px 0 4px; font-weight: 700;">
             Đúng ${correctCount}/${total} câu (${pct}%) • Thời gian: ${formatDuration(qz.elapsedSec)}
           </p>
           <p style="margin: 0; color: var(--color-muted-foreground);">${escapeHtml(praise)}</p>
+
+          <div class="quiz-star-reward-box">
+            <span class="badge badge-category">+${rw.correctStars} sao (${correctCount} câu đúng)</span>
+            ${rw.bonusStars > 0 ? `<span class="badge badge-accent">+${rw.bonusStars} sao thưởng điểm cao</span>` : ""}
+            ${rw.dailyBonus > 0 ? `<span class="badge badge-purple">+${rw.dailyBonus} sao chuyên cần hôm nay</span>` : ""}
+            <strong>Tổng cộng: +${rw.totalAdded} sao!</strong>
+          </div>
         </div>
 
         <div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 22px;">
@@ -1359,7 +1609,81 @@
       ? (history.reduce((sum, h) => sum + Number(h.score10 || 0), 0) / history.length).toFixed(1)
       : "—";
 
+    const rankInfo = getRankInfo(state.progress.stars);
+    const todayStars = getTodayStarsCount();
+    const dailyGoalPct = Math.min(100, Math.round((todayStars / DAILY_STAR_GOAL) * 100));
+    const badges = getBadgesStatus();
+    const unlockedCount = badges.filter((b) => b.unlocked).length;
+
     container.innerHTML = `
+      <section class="clay-card star-hero-card">
+        <div class="star-hero-top">
+          <div class="star-total-wrap">
+            <div class="star-emblem" aria-hidden="true">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+              </svg>
+            </div>
+            <div>
+              <span class="badge badge-category">Cấp bậc hiện tại: ${escapeHtml(rankInfo.current.title)}</span>
+              <div class="star-hero-number">${state.progress.stars} sao thưởng</div>
+              <div style="font-size: 0.88rem; color: var(--color-muted-foreground);">
+                Chuỗi học tập: <strong>${state.progress.streakDays} ngày</strong> • Cách kiếm sao: xem từ mới (+1), xong chuyên đề (+5), trắc nghiệm (+2/câu &amp; thưởng điểm cao).
+              </div>
+            </div>
+          </div>
+          <span class="badge badge-purple" style="font-size: 0.9rem;">${unlockedCount}/${badges.length} Huy hiệu</span>
+        </div>
+
+        <div class="star-progress-grid">
+          <div class="star-meter-box">
+            <div class="star-meter-header">
+              <span>${rankInfo.next ? `Lên cấp: ${escapeHtml(rankInfo.next.title)}` : "Đã đạt cấp bậc cao nhất!"}</span>
+              <span>${rankInfo.next ? `${state.progress.stars} / ${rankInfo.next.min} sao` : `${state.progress.stars} sao`}</span>
+            </div>
+            <div class="star-meter-track">
+              <div class="star-meter-fill" style="width: ${rankInfo.pctToNext}%;"></div>
+            </div>
+          </div>
+
+          <div class="star-meter-box">
+            <div class="star-meter-header">
+              <span>Mục tiêu hôm nay</span>
+              <span>${todayStars} / ${DAILY_STAR_GOAL} sao</span>
+            </div>
+            <div class="star-meter-track">
+              <div class="star-meter-fill" style="width: ${dailyGoalPct}%;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="clay-card badges-section">
+        <div class="pane-header">
+          <h2 class="pane-title">Bộ sưu tập Huy hiệu (${unlockedCount}/${badges.length})</h2>
+        </div>
+        <div class="badges-grid">
+          ${badges
+            .map(
+              (b) => `
+            <div class="badge-card ${b.unlocked ? "is-unlocked" : "is-locked"}">
+              <div class="badge-icon-circle" aria-hidden="true">${b.icon}</div>
+              <div>
+                <div style="font-weight: 700; font-size: 0.95rem;">${escapeHtml(b.title)}</div>
+                <div style="font-size: 0.84rem; color: var(--color-muted-foreground); margin-top: 2px;">
+                  ${escapeHtml(b.desc)}
+                </div>
+                <div style="margin-top: 4px; font-size: 0.78rem; font-weight: 700; color: ${b.unlocked ? "#B45309" : "#64748B"};">
+                  ${b.unlocked ? "Đã mở khóa ✓" : "Chưa mở khóa"}
+                </div>
+              </div>
+            </div>
+          `
+            )
+            .join("")}
+        </div>
+      </section>
+
       <div class="stats-grid">
         <div class="clay-card stat-card">
           <span class="stat-value">${state.progress.viewedIds.length} / ${DICTIONARY.length}</span>
@@ -1448,7 +1772,7 @@
                         </div>
                       </div>
                       <span class="badge ${Number(h.score10) >= 8 ? "badge-category" : "badge-type"}" style="font-size: 0.92rem;">
-                        ${h.score10} đ
+                        ${h.score10} đ${Number(h.starsEarned) > 0 ? ` • +${h.starsEarned}★` : ""}
                       </span>
                     </div>
                   `
@@ -1508,17 +1832,35 @@
     const confirmReset = document.getElementById("confirm-reset-progress-btn");
     if (confirmReset) {
       confirmReset.addEventListener("click", () => {
-        state.progress = { bookmarks: [], viewedIds: [], history: [] };
+        state.progress = {
+          bookmarks: [],
+          viewedIds: [],
+          history: [],
+          stars: 0,
+          completedGrammarIds: [],
+          todayDate: "",
+          todayStars: 0,
+          streakDays: 0,
+          lastStudyDate: "",
+          dailyBonusDate: ""
+        };
         state.confirmResetProgress = false;
         saveProgress();
         renderNotebook();
-        showToast("Đã đặt lại toàn bộ Sổ tay và Tiến độ.");
+        showToast("Đã đặt lại toàn bộ Sổ tay, Điểm thưởng Sao và Tiến độ.");
       });
     }
   }
 
   // ================= GLOBAL EVENTS & INIT =================
   function bindEvents() {
+    const starPill = document.getElementById("header-star-pill");
+    if (starPill) {
+      starPill.addEventListener("click", () => {
+        switchTab("notebook");
+      });
+    }
+
     document.querySelectorAll(".nav-tab").forEach((btn) => {
       btn.addEventListener("click", () => {
         switchTab(btn.dataset.tab);
@@ -1578,6 +1920,7 @@
 
   function init() {
     updateNotebookBadge();
+    renderHeaderStars(false);
     renderWordOfTheDay();
     renderDictionaryAll();
     bindEvents();
