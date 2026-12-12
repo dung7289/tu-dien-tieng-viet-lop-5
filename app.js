@@ -7,7 +7,7 @@
   const GRAMMAR = Array.isArray(window.GRAMMAR_DATA) ? window.GRAMMAR_DATA : [];
   const QUIZZES = Array.isArray(window.QUIZ_DATA) ? window.QUIZ_DATA : [];
 
-  const LETTERS = ["Tất cả", "A", "B", "C", "D", "Đ", "G", "H", "K", "L", "M", "N", "Ô", "P", "Q", "R", "S", "T", "U", "Ư", "V", "X"];
+  const LETTERS = ["Tất cả", "A", "B", "C", "D", "Đ", "E", "G", "H", "I", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "X", "Y"];
 
   const QUIZ_TOPICS = [
     {
@@ -159,6 +159,9 @@
   function findDictionaryEntryByWordOrId(target) {
     const byId = DICTIONARY.find((d) => d.id === target);
     if (byId) return byId;
+    const exact = String(target || "").toLowerCase().trim();
+    const byExact = DICTIONARY.find((d) => d.word.toLowerCase().trim() === exact);
+    if (byExact) return byExact;
     const norm = stripVietnamese(target);
     return DICTIONARY.find((d) => stripVietnamese(d.word) === norm) || null;
   }
